@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Escape the Cabin 2</title>
+<style>
+  :root{
+    --bg:#0b0f14; --card:#121821; --ink:#e7eefc; --muted:#91a1b3; --accent:#5eead4; --danger:#ff5757;
+    --brown1:#5a3e2b; --brown2:#7a553d; --brown3:#3f2b1e; --gray1:#1a1f27; --gray2:#2a313d; --win:#6ee7b7;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#0b0f14,#0e1520);color:var(--ink);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  button{cursor:pointer;border:0;border-radius:14px;padding:10px 14px;background:#1b2230;color:var(--ink);box-shadow:0 2px 0 #0004;transition:transform .06s ease, box-shadow .06s ease}
+  button:active{transform:translateY(1px);box-shadow:0 1px 0 #0006}
+  .hidden{display:none !important}
+  .row{display:flex;gap:12px;align-items:center}
+  .col{display:flex;flex-direction:column;gap:12px}
+  .wrap{display:flex;flex-wrap:wrap;gap:12px}
+
+  /* Layout */
+  #app{max-width:980px;margin:0 auto;padding:16px}
+  #topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  #title{font-weight:800;letter-spacing:.3px}
+  #subtitle{color:var(--muted);font-size:.9rem}
+  #game{position:relative;min-height:520px;border:1px solid #1e2633;border-radius:20px;padding:12px;background:radial-gradient(1200px 600px at 50% -200px,#1a2332,#0e1520)}
+  #footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:.9rem}
+
+  /* Home Screen */
+  #home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:520px;background:linear-gradient(180deg,#0d1320,#0b101a);border-radius:16px;border:1px solid #1d2633}
+  #home h1{margin:0 0 4px;font-size:2rem}
+  #home p{margin:0;color:var(--muted)}
+
+  /* Scene area */
+  #scene{position:relative;height:420px;border-radius:16px;border:1px solid #1d2633;padding:10px;overflow:hidden}
+  .wall.brown{background:linear-gradient(135deg,var(--brown1),var(--brown2) 60%, var(--brown3));}
+  .wall.gray{background:linear-gradient(135deg,#2a313a,#3a424e 60%, #1e242c);}  
+
+  /* Shared clickable styles */
+  .clickable{position:absolute;border-radius:10px;box-shadow:inset 0 0 0 1px #0007, 0 2px 6px #0004}
+  .clickable:hover{outline:2px dashed #ffffff33}
+
+  /* Living room objects */
+  .window{background:linear-gradient(180deg,#a9d8ff,#dff1ff); border:2px solid #9bb9d4;}
+  .tv{background:#111; border:3px solid #333;}
+  .couch{background:linear-gradient(180deg,#415b76,#27384a); border:3px solid #152131;}
+  .plant{background:radial-gradient(circle at 50% 20%,#59b98b,#317a5e 60%,#225846);}
+  .redbox{background:linear-gradient(180deg,#e53935,#b71c1c); border:3px solid #8b1515}
+
+  /* Bedroom objects */
+  .bed{background:linear-gradient(180deg,#aeb6c2,#8d97a6); border:3px solid #646e7a}
+  .pillow{background:linear-gradient(180deg,#f3f5f8,#cfd8e3); border:2px solid #adb6c4}
+  .cabinet{background:linear-gradient(180deg,#845e3b,#6c4a2b); border:3px solid #5a3e2b}
+  .drawer{background:linear-gradient(180deg,#a67a4c,#8b623c); border:2px solid #5a3e2b}
+
+  /* Spare room */
+  .shelf{background:linear-gradient(180deg,#6b7a8d,#4a5568); border:3px solid #2d3748}
+  .lockbox{background:linear-gradient(180deg,#9aa3ad,#6b7280); border:3px solid #4b5563}
+
+  /* Mud room */
+  .shoe{background:linear-gradient(180deg,#0f172a,#0b1220); border:2px solid #0a0f1a}
+  .shoe.black{filter:brightness(1)}
+  .doormat{background:repeating-linear-gradient(45deg,#111 0 8px,#141414 8px 16px); border:3px solid #222}
+  .door{background:linear-gradient(180deg,#4e3620,#362413); border:4px solid #2a1d11}
+
+  /* Fun room */
+  .gumball{background:linear-gradient(180deg,#4ea3ff,#2d62ff); border:3px solid #1e3a8a}
+  .gumball .stand{position:absolute;left:46%;bottom:0;width:8%;height:40%;background:linear-gradient(180deg,#ff89c6,#ff4fa6);border:3px solid #b43a7a;border-radius:8px}
+  .boardgame{background:linear-gradient(180deg,#57c66b,#2b8f42); border:3px solid #1d6d31}
+
+  /* Inventory */
+  #hud{position:relative;margin-top:10px}
+  #inventory{display:flex;gap:8px;overflow:auto;padding:6px;border:1px solid #1d2633;border-radius:14px;background:#0d1420}
+  .inv-item{min-width:120px;display:flex;align-items:center;gap:8px;border:1px solid #203048;background:#0c121c;padding:8px;border-radius:12px}
+  .inv-item.active{outline:2px solid var(--accent)}
+  .inv-item small{color:var(--muted)}
+
+  /* Popup */
+  #popup{position:absolute;right:14px;top:14px;z-index:30;max-width:340px;background:#0d1420;border:1px solid #213045;border-radius:16px;box-shadow:0 10px 30px #0008}
+  #popup header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #1c2736}
+  #popup .body{padding:12px}
+  #popup .x{background:transparent}
+
+  /* Toast */
+  #toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#0e1520;border:1px solid #223349;border-radius:999px;padding:10px 14px;box-shadow:0 10px 30px #0007;z-index:35}
+
+  /* Nav arrows */
+  .nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0f172a;border:1px solid #223349;box-shadow:0 4px 14px #0005}
+  .nav.left{left:8px}
+  .nav.right{right:8px}
+
+  /* Utility */
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pill{border-radius:999px;padding:6px 10px;background:#0f1826;border:1px solid #233246}
+  .success{color:var(--win)}
+  .danger{color:var(--danger)}
+
+  @media (max-width:640px){
+    #app{padding:12px}
+    #scene{height:420px}
+    .nav{width:44px;height:44px}
+    #popup{max-width:92vw;right:8px;left:8px;margin:0 auto}
+    .inv-item{min-width:100px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div>
+      <div id="title">Escape the Cabin 2</div>
+      <div id="subtitle">Find clues, get change, unlock the door, and escape.</div>
+    </div>
+    <div class="row">
+      <button id="btnHome">Back to Home</button>
+      <button id="btnSave">Save</button>
+    </div>
+  </div>
+
+  <div id="game">
+    <div id="home">
+      <h1>Escape the Cabin 2</h1>
+      <p>Five rooms. Hidden clues. Can you get out?</p>
+      <div class="row">
+        <button id="btnStart">New Game</button>
+        <button id="btnContinue" class="hidden">Continue</button>
+        <button id="btnReset">Reset Save</button>
+      </div>
+      <small id="saveHint" class="pill"></small>
+    </div>
+
+    <div id="scene" class="hidden wall brown"></div>
+
+    <!-- Popups & Toast -->
+    <div id="popup" class="hidden">
+      <header>
+        <strong id="popupTitle">Popup</strong>
+        <button class="x" id="popupClose">✕</button>
+      </header>
+      <div class="body" id="popupBody"></div>
+    </div>
+    <div id="toast" class="hidden"></div>
+
+    <!-- Nav arrows -->
+    <button class="nav left hidden" id="navLeft">◀</button>
+    <button class="nav right hidden" id="navRight">▶</button>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="row" style="justify-content:space-between">
+      <div class="pill">Selected: <span id="selectedLabel">(none)</span></div>
+      <div class="pill">Room: <span id="roomLabel">Home</span></div>
+    </div>
+    <div id="inventory" aria-label="Inventory"></div>
+  </div>
+
+  <div id="footer">
+    <div>Tip: Pop‑ups have an ✕ and you can still use your inventory while they’re open.</div>
+    <div id="status" class="pill"></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  room: 'home',
+  inventory: [], // {id,label}
+  selected: null,
+  flags: {
+    living_tv_seen:false,
+    living_note_taken:false,
+    mud_quarter_taken:false,
+    lockbox_open:false,
+    got_knife:false,
+    got_dollar:false,
+    cabinet_open:false,
+    have_cabinet_key:false,
+    have_front_key:false,
+    gumball_paid_cents:0,
+    escaped:false,
+  }
+};
+const $ = sel => document.querySelector(sel);
+const el = {
+  home: $('#home'), scene: $('#scene'), hud: $('#hud'),
+  btnStart: $('#btnStart'), btnContinue: $('#btnContinue'), btnReset: $('#btnReset'),
+  btnHome: $('#btnHome'), btnSave: $('#btnSave'),
+  navLeft: $('#navLeft'), navRight: $('#navRight'),
+  roomLabel: $('#roomLabel'), selectedLabel: $('#selectedLabel'),
+  inventory: $('#inventory'), status: $('#status'), saveHint: $('#saveHint'),
+  popup: $('#popup'), popupTitle: $('#popupTitle'), popupBody: $('#popupBody'), popupClose: $('#popupClose'),
+  toast: $('#toast')
+};
+
+const ROOMS = ['living','bedroom','spare','mud','fun'];
+// Graph: living -> right=bedroom, left=mud; bedroom -> left=living, right=spare; spare -> left=bedroom; mud -> right=living, left=fun; fun -> right=mud
+const neighbors = {
+  living:{left:'mud', right:'bedroom'},
+  bedroom:{left:'living', right:'spare'},
+  spare:{left:'bedroom', right:null},
+  mud:{left:'fun', right:'living'},
+  fun:{left:null, right:'mud'}
+};
+
+// ---- Save/Load ----
+const SAVE_KEY = 'escape_cabin_2_save_v1';
+function saveGame(){
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  showStatus('Game saved.');
+  updateHomeButtons();
+}
+function loadGame(){
+  const raw = localStorage.getItem(SAVE_KEY);
+  if(!raw) return false;
+  try{
+    const data = JSON.parse(raw);
+    Object.assign(state, data);
+    return true;
+  }catch(e){
+    console.warn('Failed to load save', e);
+    return false;
+  }
+}
+function resetSave(){
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+function updateHomeButtons(){
+  const has = !!localStorage.getItem(SAVE_KEY);
+  el.btnContinue.classList.toggle('hidden', !has);
+  el.saveHint.textContent = has ? 'A saved game was found.' : 'No save found yet.';
+}
+
+// ---- UI Helpers ----
+function showStatus(msg){ el.status.textContent = msg; }
+function toast(msg, ms=1400){
+  el.toast.textContent = msg; el.toast.classList.remove('hidden');
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(()=>el.toast.classList.add('hidden'), ms);
+}
+function openPopup(title, html){
+  el.popupTitle.textContent = title;
+  el.popupBody.innerHTML = html;
+  el.popup.classList.remove('hidden');
+}
+function closePopup(){ el.popup.classList.add('hidden'); el.popupBody.innerHTML=''; }
+
+function addInv(id,label){
+  if(state.inventory.some(i=>i.id===id)) return false;
+  state.inventory.push({id,label});
+  renderInventory();
+  return true;
+}
+function removeInv(id){
+  const idx = state.inventory.findIndex(i=>i.id===id);
+  if(idx>-1){ state.inventory.splice(idx,1); renderInventory(); return true; }
+  return false;
+}
+function hasItem(id){ return state.inventory.some(i=>i.id===id); }
+
+function selectItem(id){
+  state.selected = id;
+  renderInventory();
+}
+
+function cents(n){ return `$${(n/100).toFixed(2)}`; }
+
+// ---- Room Renderers ----
+function render(){
+  if(state.room==='home') return;
+  el.scene.innerHTML = '';
+  el.scene.className = 'wall ' + (['living','bedroom','fun'].includes(state.room)?'brown':'gray');
+  el.roomLabel.textContent = state.room.charAt(0).toUpperCase()+state.room.slice(1);
+
+  // Nav buttons
+  const L = neighbors[state.room]?.left, R = neighbors[state.room]?.right;
+  el.navLeft.classList.toggle('hidden', !L);
+  el.navRight.classList.toggle('hidden', !R);
+
+  // Ground/floor for reference
+  const floor = document.createElement('div');
+  floor.style.position='absolute'; floor.style.left='0'; floor.style.right='0'; floor.style.bottom='0'; floor.style.height='34%';
+  floor.style.background='linear-gradient(180deg,#0c111b,#0a0f17)'; floor.style.borderTop='1px solid #1c2633';
+  el.scene.appendChild(floor);
+
+  if(state.room==='living') renderLiving();
+  if(state.room==='bedroom') renderBedroom();
+  if(state.room==='spare') renderSpare();
+  if(state.room==='mud') renderMud();
+  if(state.room==='fun') renderFun();
+}
+
+function make(x,y,w,h,cls,title,onclick){
+  const d=document.createElement('div');
+  d.className='clickable '+cls; d.style.left=x; d.style.top=y; d.style.width=w; d.style.height=h; if(title) d.title=title; if(onclick) d.onclick=onclick; el.scene.appendChild(d); return d;
+}
+
+function renderLiving(){
+  // windows middle left & right
+  make('10%','14%','22%','22%','window','Window');
+  make('68%','14%','22%','22%','window','Window');
+  // TV on floor right
+  make('70%','60%','20%','18%','tv','TV',()=>{ toast('“nothing happens when I do this”'); state.flags.living_tv_seen=true; });
+  // Couch on floor left
+  const couch=make('10%','58%','28%','20%','couch','Couch (check cushions)',()=>{
+    if(!state.flags.living_note_taken){
+      state.flags.living_note_taken=true; addInv('note242','Note ("242")'); toast('You found a note: 242');
+    } else { toast('Just a comfy couch.'); }
+  });
+  // Red box -> popup get change
+  make('44%','62%','10%','10%','redbox','Red Box',()=>{
+    openPopup('Red Box', `<p class="danger">get change</p><p class="muted">You feel like you might need coins and bills…</p>`);
+  });
+  // Plant in middle
+  make('46%','56%','8%','20%','plant','Plant');
+}
+
+function renderBedroom(){
+  // middle window
+  make('39%','14%','22%','22%','window','Window');
+  // bed left
+  make('8%','56%','36%','22%','bed','Bed');
+  make('28%','50%','12%','8%','pillow','Pillow');
+  // cabinet with 3 drawers right
+  const cab = make('64%','46%','22%','34%','cabinet','Cabinet');
+  function drawer(y,label,idx){
+    make('66%',[ '58%','66%','74%' ][idx],'18%','8%','drawer',label,()=>{
+      if(idx===1){ // middle drawer
+        if(!state.flags.cabinet_open){
+          if(state.flags.have_cabinet_key || hasItem('cabinet_key')){
+            state.flags.cabinet_open=true; removeInv('cabinet_key'); toast('You used the cabinet key.');
+            if(!state.flags.have_front_key){ addInv('front_key','Front Door Key'); state.flags.have_front_key=true; toast('You found the Front Door Key!'); saveGame(); }
+          } else {
+            toast('Locked.');
+          }
+        } else {
+          toast('The drawer is already open.');
+        }
+      } else {
+        toast('Just clothes.');
+      }
+    });
+  }
+  drawer('58%','Top Drawer',0);
+  drawer('66%','Middle Drawer (Locked)',1);
+  drawer('74%','Bottom Drawer',2);
+}
+
+function renderSpare(){
+  // shelf with 3 levels
+  make('20%','36%','60%','40%','shelf','Shelf');
+  // lockbox top level
+  make('60%','36%','16%','12%','lockbox','Gray Lockbox',()=>{
+    if(state.flags.lockbox_open){ toast('It\'s empty now.'); return; }
+    openPopup('Lockbox', `
+      <p>Enter the 3‑digit code.</p>
+      <div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>
+      <div class="pill" id="codeOut">Code: <strong></strong></div>
+      <div class="row"><button id="clr">Clear</button><button id="ok">OK</button></div>
+    `);
+    let code='';
+    el.popupBody.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{
+      if(code.length<3){ code+=b.dataset.k; el.popupBody.querySelector('#codeOut strong').textContent = code; }
+    });
+    el.popupBody.querySelector('#clr').onclick=()=>{ code=''; el.popupBody.querySelector('#codeOut strong').textContent = code; };
+    el.popupBody.querySelector('#ok').onclick=()=>{
+      if(code==='242'){
+        state.flags.lockbox_open=true; toast('Correct! You got a knife and a $1 bill.');
+        if(!state.flags.got_knife){ addInv('knife','Knife'); state.flags.got_knife=true; }
+        if(!state.flags.got_dollar){ addInv('bill1','$1 Bill'); state.flags.got_dollar=true; }
+        closePopup(); saveGame();
+      } else {
+        toast('Wrong code.');
+      }
+    }
+  });
+}
+
+function renderMud(){
+  // door (front door)
+  make('62%','36%','22%','46%','door','Front Door',()=>{
+    if(state.flags.escaped){ toast('You already escaped!'); return; }
+    if(state.flags.have_front_key || hasItem('front_key')){
+      state.flags.escaped=true; toast('You unlocked the door and escaped!');
+      openPopup('You Escaped!', `<p class="success">Congrats! You found your way out. 🎉</p><div class="row"><button id="restart">Play Again</button></div>`);
+      el.popupBody.querySelector('#restart').onclick=()=>{ resetSave(); };
+      saveGame();
+    } else {
+      toast('Locked. You need the front door key.');
+    }
+  });
+  // doormat
+  make('18%','70%','26%','10%','doormat','Doormat',()=>{ toast('Just a doormat.'); });
+  // two pairs of shoes on right; black shoe gives quarter
+  make('20%','58%','10%','8%','shoe','Shoe');
+  make('34%','58%','10%','8%','shoe black','Black Shoe',()=>{
+    if(!state.flags.mud_quarter_taken){ state.flags.mud_quarter_taken=true; addInv('quarter','Quarter (25¢)'); toast('“you found a quarter - 25c”'); saveGame(); }
+    else { toast('Nothing else here.'); }
+  });
+}
+
+function renderFun(){
+  // one middle window
+  make('39%','14%','22%','22%','window','Window');
+  // board game on floor
+  make('22%','68%','24%','10%','boardgame','Board Game',()=>{ toast('Just a board game.'); });
+  // gumball machine
+  const gb = make('64%','38%','16%','40%','gumball','Gumball Machine',()=>{
+    openGumball();
+  });
+  const stand = document.createElement('div'); stand.className='stand'; gb.appendChild(stand);
+}
+
+function openGumball(){
+  openPopup('Gum Ball Machine', `
+    <p><strong>Purchase a gum ball for $1.25!</strong></p>
+    <p>Insert money by clicking items in your inventory. Remaining: <span id="remain"></span></p>
+    <div id="paidLine" class="pill"></div>
+    <div id="result"></div>
+  `);
+  updateGumballUI();
+}
+
+function updateGumballUI(){
+  const need = 125; const paid = state.flags.gumball_paid_cents; const remain = Math.max(0, need-paid);
+  const paidLine = `Paid: ${cents(paid)} / ${cents(need)}`;
+  el.popupBody.querySelector('#remain').textContent = cents(remain);
+  el.popupBody.querySelector('#paidLine').textContent = paidLine;
+  if(paid>=need){
+    el.popupBody.querySelector('#result').innerHTML = `<p class="success">You got a cabinet key!</p>`;
+    if(!state.flags.have_cabinet_key){ state.flags.have_cabinet_key=true; addInv('cabinet_key','Cabinet Key'); saveGame(); }
+  }
+}
+
+// Handle using items globally (rooms & popups respect inventory access)
+function useSelectedItem(context){
+  if(!state.selected) return false;
+  // If gumball popup is open, allow inserting $1 bill or quarter
+  if(!el.popup.classList.contains('hidden') && el.popupTitle.textContent.includes('Gum Ball')){
+    if(state.selected==='bill1' && hasItem('bill1')){
+      state.flags.gumball_paid_cents += 100; removeInv('bill1'); toast('Inserted $1.00'); updateGumballUI(); return true;
+    }
+    if(state.selected==='quarter' && hasItem('quarter')){
+      state.flags.gumball_paid_cents += 25; removeInv('quarter'); toast('Inserted $0.25'); updateGumballUI(); return true;
+    }
+  }
+  return false;
+}
+
+// ---- Inventory Render ----
+function renderInventory(){
+  el.inventory.innerHTML='';
+  state.inventory.forEach(it=>{
+    const d=document.createElement('button'); d.className='inv-item'+(state.selected===it.id?' active':'');
+    d.innerHTML = `<span>🧰</span><div><div>${it.label}</div><small>${it.id}</small></div>`;
+    d.onclick=()=>{ selectItem(state.selected===it.id?null:it.id); };
+    el.inventory.appendChild(d);
+  });
+  el.selectedLabel.textContent = state.selected || '(none)';
+}
+
+// ---- Navigation ----
+function go(room){
+  if(room==='home'){
+    el.home.classList.remove('hidden');
+    el.scene.classList.add('hidden');
+    el.hud.classList.add('hidden');
+    el.navLeft.classList.add('hidden');
+    el.navRight.classList.add('hidden');
+    state.room='home';
+    el.roomLabel.textContent='Home';
+    return;
+  }
+  state.room=room; el.home.classList.add('hidden'); el.scene.classList.remove('hidden'); el.hud.classList.remove('hidden'); render();
+}
+
+// ---- Event wiring ----
+updateHomeButtons();
+
+el.btnStart.onclick=()=>{ localStorage.removeItem(SAVE_KEY); Object.assign(state,{
+  room:'living', inventory:[], selected:null, flags:{
+    living_tv_seen:false, living_note_taken:false, mud_quarter_taken:false, lockbox_open:false, got_knife:false, got_dollar:false, cabinet_open:false, have_cabinet_key:false, have_front_key:false, gumball_paid_cents:0, escaped:false,
+  }
+}); addInv('map','Map'); go('living'); saveGame(); };
+
+el.btnContinue.onclick=()=>{ if(loadGame()){ go(state.room==='home'?'living':state.room); renderInventory(); showStatus('Loaded save.'); } };
+
+el.btnReset.onclick=()=>{ if(confirm('Delete your save and start over?')) resetSave(); };
+
+el.btnHome.onclick=()=>{ go('home'); };
+
+el.btnSave.onclick=saveGame;
+
+el.navLeft.onclick=()=>{ const L=neighbors[state.room]?.left; if(L) go(L); };
+
+el.navRight.onclick=()=>{ const R=neighbors[state.room]?.right; if(R) go(R); };
+
+el.popupClose.onclick=closePopup;
+
+// Allow inventory interaction even if popup open
+el.inventory.addEventListener('click', ()=>{
+  // Try to use selected item in context (e.g., insert money into gumball)
+  useSelectedItem();
+});
+
+// Load autosave if present (soft)
+if(loadGame()){
+  go(state.room==='home'?'living':state.room);
+  renderInventory();
+  showStatus('Autosave loaded.');
+}else{
+  go('home');
+}
+
+</script>
+</body>
+</html>
